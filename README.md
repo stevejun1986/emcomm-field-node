@@ -76,6 +76,7 @@ a run writes its log.
 | [`TESTING.md`](TESTING.md) | Per-step expectations, the known rough edges, and how to report a failure |
 | [`Pre-Deployment Config Checklist`](Pre-Deployment%20Config%20Checklist) | Every manual step before a node is deployed: audio device, PTT keying, GPS binding, map registration |
 | [`configs/README.md`](configs/README.md) | The placeholder contract, operating areas, and the GPS and radio device bindings |
+| [`docs/OPERATORS_MANUAL.md`](docs/OPERATORS_MANUAL.md) | Operating a node once it is built: each tool, time and position, and what has been proven on hardware versus not. `scripts/build_manual.py` renders it as a PDF for the node's reference library |
 | [`docs/README.md`](docs/README.md) | What belongs in the reference library, and the licensing question to settle before adding it |
 
 ---
@@ -409,10 +410,10 @@ this repository are GPL-3.0-or-later; the two helper scripts above are MIT.
 It does **not** cover third-party material that a deployment pulls in or that is
 later added to this tree. Reference manuals, map tiles, ZIM archives, `.deb`
 packages and radio codeplugs each carry their own terms, set by whoever
-published them. `docs/` and `scripts/Packages/` are intentionally empty here for
-that reason. **Before committing a third-party document into this repository,
-check that its license permits redistribution** — and record that license
-alongside it.
+published them. `scripts/Packages/` is intentionally empty here for that reason,
+and `docs/` carries nothing but this project's own operator's manual. **Before
+committing a third-party document into this repository, check that its license
+permits redistribution** — and record that license alongside it.
 
 Neither license is a license to transmit. See the regulatory section
 above.
