@@ -16,6 +16,8 @@ directory instead of docs/, then checks what came out:
   * no Markdown markup survives into a rendered paragraph as literal text
   * the PDF's document metadata is the fixed, impersonal value, never the
     account or the machine that built it
+
+and that the builder, a shipped script, carries its GPL notice.
 """
 import getpass
 import os
@@ -37,6 +39,14 @@ except ImportError:
 
 import build_manual as bm
 from reportlab.platypus import PageBreak, Paragraph
+
+# --- its license notice ------------------------------------------------------
+# GPL, like the provisioner. The MIT helpers' notices are checked by maps.py.
+head = (REPO / "scripts" / "build_manual.py").read_text(encoding="utf-8")[:1500]
+assert ("GNU General Public License as published by" in head
+        and "either version 3 of the License, or" in head
+        and "Copyright (C) 2026" in head), "the builder needs its GPL notice"
+print("  OK: the builder carries its GPL-3.0-or-later notice")
 
 md = bm.SRC.read_text(encoding="utf-8")
 

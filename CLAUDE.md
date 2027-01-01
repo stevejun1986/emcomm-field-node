@@ -433,10 +433,11 @@ this step" — and never link to an issue or a branch that a reader cannot open.
 
 GPL-3.0-or-later, with two files under MIT. `LICENSE` is the FSF text verbatim
 and `LICENSE-MIT` the MIT text. Each shipped script carries its own notice: the
-GPL notice in the provisioner, the MIT notice (with the full permission text, so
-a copy lifted out on its own still carries its license) in
-`scripts/fetch_map_tiles.py` and `scripts/diagnose_qmapshack_maps.py`.
-`tests/maps.py` checks the diagnostic's.
+GPL notice in the provisioner and in `scripts/build_manual.py`, the MIT notice
+(with the full permission text, so a copy lifted out on its own still carries
+its license) in `scripts/fetch_map_tiles.py` and
+`scripts/diagnose_qmapshack_maps.py`. `tests/maps.py` checks the diagnostic's,
+and `tests/manual.py` the manual builder's.
 
 The split exists so that the owner can grant separate terms to an organization
 whose policy bars GPL-3.0 — "Alternative licensing" in `README.md`. That depends
