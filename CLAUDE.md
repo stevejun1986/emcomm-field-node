@@ -172,11 +172,13 @@ Shipped profiles use substitution tokens, filled in at provisioning time:
 * `MYCALL_PLACEHOLDER` — the callsign entered at the prompt
 * `HOME_PLACEHOLDER` — the provisioning user's `$HOME`
 
-`configs/` and `docs/` ship **empty on purpose**. Each group runs its own
-frequencies, its own operating area and its own document set, and a profile
-captured from a working install carries that operator's callsign, grid square,
-absolute home path and audio device names. A repository built this way had to
-be rewritten with `git filter-repo` to remove exactly that. Do not repeat it.
+`configs/` ships **empty on purpose**, and `docs/` carries nothing but this
+project's own operator's manual, as Markdown source, and its README. Each group
+runs its own frequencies, its own operating area and its own document set, and a
+profile captured from a working install carries that operator's callsign, grid
+square, absolute home path and audio device names. A repository built this way
+had to be rewritten with `git filter-repo` to remove exactly that. Do not repeat
+it.
 
 Before committing anything under `configs/`: no real callsign, no grid square
 (`MyGrid=` stays empty), no `alsa_output.*` device names, no absolute `/home/...`
@@ -213,6 +215,7 @@ python3 tests/isolation.py  # one failing step must not stop the others
 python3 tests/runlog.py     # the transcript on disk, and that it is the complete one
 python3 tests/maps.py       # what QMapShack is handed: sources, activation, first view
 python3 tests/radio.py      # the radio binding, the ModemManager rule, nothing opened
+python3 tests/manual.py     # the operator's manual builds, whole, with no identity in it
 ```
 
 `tests/dryrun.py` is a **diagnostic harness, not an assertion suite** — it prints

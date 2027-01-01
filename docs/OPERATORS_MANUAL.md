@@ -125,9 +125,10 @@ Two directories hold everything that is yours.
         Offline_Maps/    map tiles for your operating area
         PDF_Manuals/     the reference library (Chapter 3)
         SDR/             RTL-SDR dongle reference
-        ion2G/           HF ALE working directory
+        ion2G/           the ALE channel plan, if your group supplied one
 
     ~/EMCOMM_Apps/
+        ion2G/           the ion2G program, run under Wine
         SatDump/         built from source
         mesh_to_gpx.py   the mesh-to-GPX bridge
 
@@ -198,10 +199,8 @@ before troubleshooting anything else.
 The node runs a small document server so the staged manuals are readable in a browser
 rather than hunted for on disk.
 
-**Start it, and have it start at login:**
-
-    systemctl --user start emcomm-docs-server.service
-    systemctl --user enable emcomm-docs-server.service
+The provisioner enables the server and starts it, so it is already running and starts
+again at every login. Nothing needs doing before you use it.
 
 **Read it:** open a browser to
 
@@ -212,6 +211,12 @@ machine can reach it, by design.
 
 To add material, drop PDFs into `~/EMCOMM_Data/PDF_Manuals/` and reload the page. No
 restart needed.
+
+**If the page does not load**, ask the service before anything else:
+
+    systemctl --user status emcomm-docs-server.service
+    systemctl --user restart emcomm-docs-server.service
+    systemctl --user enable emcomm-docs-server.service     # if status says "disabled"
 
 > **The library ships empty.** The provisioner copies PDFs from the repository's `docs/`
 > directory, and none are distributed — reference material is license-varied and large.
@@ -395,7 +400,8 @@ from whichever program lost, even though the dongle is plainly plugged in.
 **The rule: stop one before starting the other.**
 
     # who has it right now
-    sudo lsof /dev/bus/usb/*/* 2>/dev/null | grep -i rtl
+    sudo fuser -v /dev/bus/usb/*/*
+    ps aux | grep -E '[d]ump1090|[s]atdump'
 
     # stop the ADS-B receiver if it is holding the dongle
     sudo service dump1090-mutability stop
@@ -463,18 +469,20 @@ audio and PTT path is yours to confirm.
 sounds, and works out which frequency actually reaches a given station right now, rather
 than you guessing by time of day.
 
-**What the provisioner did.** Downloaded and extracted ion2G, set up Wine to run it, and
-wrote a desktop entry that launches it under Wine. If your group supplied an
-`ale_channels.zcp` channel plan, it was staged; none ships.
+**What the provisioner did.** Downloaded and extracted ion2G into `~/EMCOMM_Apps/ion2G/`,
+set up Wine to run it, recorded where the executable landed, and wrote a desktop entry
+that launches it under Wine. If your group supplied an `ale_channels.zcp` channel plan,
+it was staged to `~/EMCOMM_Data/ion2G/`; none ships.
 
-**Starting it.** Desktop shortcut, or:
+**Starting it.** Desktop shortcut, or the path the provisioner recorded:
 
-    wine ~/EMCOMM_Data/ion2G/<the ion2G executable>
+    wine "$(cat ~/.emcomm/ion2g_exe_path)"
 
 **What you must set up yourself.** The channel plan is the whole substance of ALE and it
 is group- and region-specific. Without one, ion2G runs and does nothing useful.
 
-**Files.** `~/EMCOMM_Data/ion2G/`.
+**Files.** The program in `~/EMCOMM_Apps/ion2G/`; the channel plan, if one was staged,
+at `~/EMCOMM_Data/ion2G/ale_channels.zcp`.
 
 **Worth knowing.** This is a Windows application under Wine. It is the least native thing
 on the node, and if something behaves strangely that is the first place to look.
@@ -733,18 +741,19 @@ will not do it for you, because a stale profile would overwrite a good one.
 QMapShack rewrites this file every time it closes. Anything you set by hand while it is
 running is lost on exit, so change settings in the application, not in the file.
 
-### Three things have to be true before a map draws
+### Four things have to be true before a map draws
 
 Downloading tiles is not the same as QMapShack being able to see them, and the failure
 modes look alike from the outside. In order:
 
 | | If it is missing |
 |---|---|
+| the settings are in `~/.config/QLandkarte/QMapShack.conf` | nothing the provisioner wrote is read, so every row below looks wrong at once (see above) |
 | `mapPath` names `~/EMCOMM_Data/Offline_Maps` | the Maps tab is **empty** — the sources are not even listed |
 | a source is registered active | the Maps tab **lists** the sources and the canvas stays empty |
 | the view is over your tiles | everything is listed and active and the screen is still blank, because you are looking somewhere else |
 
-The provisioner writes all three. If you are staring at an empty canvas, that table tells
+The provisioner writes all four. If you are staring at an empty canvas, that table tells
 you which one to check, and the verification screen carries a row for each.
 
 **A node provisioned before v1.0.4 misses the second one.** Linux Mint 22 ships
@@ -781,11 +790,10 @@ The basemap is USGS Topo, which is the ICS reference basemap already.
 
 **Run the diagnostic first.** It is read-only, safe with QMapShack open, and it names
 which of the four conditions is missing instead of leaving you to tell four identical
-blank screens apart:
+blank screens apart. It ships with the provisioner, so run it from the provisioner's
+directory (Chapter 17):
 
     python3 scripts/diagnose_qmapshack_maps.py
-
-It ships with the provisioner, so it is already on the node.
 
 A blank map with warnings about empty filenames usually means a tile source is pointing
 at a directory with no tiles in it — not that the file you loaded is wrong. Check that
@@ -794,9 +802,9 @@ at a directory with no tiles in it — not that the file you loaded is wrong. Ch
 Check where you are looking, too. Tiles cover your operating area and nothing else, so
 a view over open ocean is blank for the same reason an empty directory is — and the two
 look identical. If the map is blank right after a fresh provisioning run, work the table
-above before concluding the tiles are missing: an empty Maps tab, a populated Maps tab
-with nothing drawing, and a view in the wrong place are three different faults that
-produce the same white screen.
+above before concluding the tiles are missing: the wrong settings file, an empty Maps
+tab, a populated Maps tab with nothing drawing, and a view in the wrong place are four
+different faults that produce the same white screen.
 
 **If the Maps tab lists a source, it is active, and the canvas is still blank at every
 zoom**, open `~/EMCOMM_Data/Offline_Maps/*.tms` and look at the `ServerUrl`. It must
@@ -848,13 +856,23 @@ rely on it in front of someone.
 **What it is for.** Receiving weather satellites directly — your own imagery of your own
 area, no internet, no third party.
 
-**What the provisioner did.** Built SatDump 1.2.2 from source into `~/EMCOMM_Apps/`,
-staged a curated orbital element set if your group supplied one, and **turned off
-automatic element updates** so a deployed node never reaches out. See Chapter 19.
+**What the provisioner did.** Built SatDump 1.2.2 from source into `~/EMCOMM_Apps/` and
+installed it. What it did with orbital elements depends on whether your group supplied
+a curated set as `configs/satdump_tles.txt`:
+
+* **No curated set** (the default, since `configs/` ships empty): SatDump's own fetch is
+  left on, and it pulls its full default set at launch whenever it can reach the
+  internet.
+* **A curated set supplied:** it is staged, and SatDump's fetch is **turned off** so it
+  cannot overwrite that file.
+
+The run log says which arrangement was applied. See Chapter 19.
 
 **Starting it.** Desktop shortcut, or:
 
-    satdump
+    satdump-ui
+
+(`satdump` on its own is the command-line tool, not the application.)
 
 **Before a pass.**
 
@@ -873,9 +891,10 @@ automatic element updates** so a deployed node never reaches out. See Chapter 19
 **Status: Proven** — builds under the provisioner, and the RTL-SDR appears in the
 recorder with a live spectrum.
 
-> **Element sets never refresh in the field.** This is deliberate — a deployed node
-> should not reach out — but it means the elements are only as current as your last
-> provisioning run. Chapter 19 is not optional reading if you plan to work satellites.
+> **Element sets do not refresh in the field.** With no network there is nothing to
+> fetch from, and with a curated set the fetch is off on purpose. Either way the elements
+> are only as current as the last time the node was online or provisioned. Chapter 19 is
+> not optional reading if you plan to work satellites.
 
 ## Chapter 15 — dump1090: aircraft tracking
 
@@ -913,6 +932,12 @@ Aircraft appear within seconds if any are in range.
 `/etc/default/dump1090-mutability` decides whether the service may run at all; the
 service command decides whether it is running now. A node where the first is `no` will
 ignore a start request without an obvious error.
+
+**Receiver position is left empty on purpose.** It is your station's location, the same
+class of data as a grid square. Aircraft still decode and draw without it; range rings
+and distance from the station do not. To set it:
+
+    sudo dpkg-reconfigure dump1090-mutability
 
 **Files.** Reference and setup notes at `~/EMCOMM_Data/ADSB/dump1090_setup.md`.
 
@@ -953,7 +978,11 @@ group supplied `analog_channels.csv`, it was staged; none ships.
 
 Re-running is safe and is the normal repair path. Every step is written to be run twice.
 
-    cd ~/emcomm-field-node
+Run it from the provisioner's directory: the clone, or the folder a release tarball
+unpacks to, which carries the version in its name (`emcomm-field-node-1.0.5/`). If it
+is somewhere else on your node, use that path:
+
+    cd ~/emcomm-field-node          # or ~/emcomm-field-node-<version>
     python3 deploy_emcomm_node_gui.py
 
 **Never with `sudo`** — it refuses to start as root, on purpose. It asks for
@@ -986,23 +1015,28 @@ keys up. Nothing needing hardware in the loop is — or can be — covered there
 
 Warnings you should expect on a normal node, and which are not faults:
 
-* **no serial device detected** — no Meshtastic board plugged in during provisioning,
-  which is the usual case
-* **`dialout` requires log out / log in** — correct, and expected until you do
-* **mesh-to-GPX bridge not installed** — only a finding if you have QMapShack
-* **document library empty** — expected until you add PDFs (Chapter 3)
+* **Meshtastic serial device detected**, warning "no serial device present": no
+  Meshtastic board was plugged in during provisioning, which is the usual case
+* **Operator in 'dialout' group**, warning "requires log out / log in": correct, and
+  expected until you do
+* **Mesh-to-GPX bridge**, warning "not installed": only a finding if you have QMapShack
+* **Reference PDFs staged**, warning: expected until you add PDFs (Chapter 3)
 
 ## Chapter 19 — Refreshing SatDump's orbital elements
 
 **Skip this chapter if you do not work satellites. Read all of it if you do.**
 
-Automatic element updates are switched off on every node
-(`tle_update_interval` = `Never` in `~/.config/satdump/settings.json`). This is
-deliberate: a deployed node should not reach out to the internet on every launch.
+How elements reach the node depends on which arrangement it got (Chapter 14):
 
-**The consequence is that the elements never refresh in the field.** Whatever was staged
-at provisioning time is what the node has, permanently, until it is provisioned again.
-Re-provisioning is the refresh.
+* **No curated set, the default.** SatDump's own fetch is on. It refreshes at launch
+  whenever the node can reach the internet, and in the field it cannot. **Opening
+  SatDump while the node is still online is the refresh.** Do it shortly before the
+  node deploys, as checklist section 12 says.
+* **A curated set supplied.** Automatic updates are switched off
+  (`tle_update_interval` = `Never` in `~/.config/satdump/settings.json`) so the fetch
+  cannot overwrite the staged file. The elements never refresh on their own. Whatever
+  was staged is what the node has until it is provisioned again, so **re-provisioning
+  is the refresh.**
 
 ### How long a set stays usable
 
@@ -1030,18 +1064,25 @@ SatDump reports the count bottom-left at startup:
 
 ### Refreshing
 
-Element sets are refreshed on the machine that builds nodes, not in the field:
+**No curated set:** open SatDump on a node that has network, confirm the Tracking tab
+lists satellites, and close it.
 
-1. Replace `configs/satdump_tles.txt` in the repository with current elements for the
-   objects your area actually works.
+**A curated set:** refresh it on the machine that builds nodes, not in the field:
+
+1. Replace `configs/satdump_tles.txt` in the provisioner's directory with current
+   elements for the objects your area actually works.
 2. Sanity-check the count:
 
        grep -c '^1 ' configs/satdump_tles.txt
 
 3. Re-provision the node, or re-run the SatDump step alone.
 
-After the repository's set is updated, **any node still carrying the previous one reports
-a warning on its next verification pass.** That is how you find which nodes are behind.
+**Verification does not tell you which nodes are behind.** Its row checks that a set is
+staged, not that it matches the current one. To compare a node against the set you
+last curated, compare checksums:
+
+    sha256sum ~/.config/satdump/satdump_tles.txt         # on the node
+    sha256sum configs/satdump_tles.txt                   # in the provisioner's directory
 
 ### If element sources are unreachable
 
@@ -1086,9 +1127,9 @@ conditions and the rules that apply to you are outside this manual entirely.
     # identity
     cat /etc/emcomm/node.conf
 
-    # reference library
-    systemctl --user start emcomm-docs-server.service
-    # then browse to http://127.0.0.1:8085
+    # reference library (already running after provisioning)
+    # browse to http://127.0.0.1:8085
+    systemctl --user status emcomm-docs-server.service
 
     # time
     chronyc tracking                   # Reference ID, Stratum, Leap status
@@ -1098,6 +1139,7 @@ conditions and the rules that apply to you are outside this manual entirely.
     cgps -s                            # live position and fix quality
 
     # SDR dongle
+    sudo fuser -v /dev/bus/usb/*/*     # who holds it
     rtl_test -t
     sudo service dump1090-mutability start
     sudo service dump1090-mutability stop && sudo pkill -x dump1090-mutability
@@ -1119,9 +1161,10 @@ conditions and the rules that apply to you are outside this manual entirely.
     qmapshack ~/EMCOMM_Data/Meshtastic/mesh_nodes.gpx
     kiwix-desktop
     chirp
-    satdump
+    satdump-ui
     direwolf
     flatpak run io.github.foldynl.QLog
+    wine "$(cat ~/.emcomm/ion2g_exe_path)"    # ion2G
 
 ## Appendix B — When something does not work
 
@@ -1177,6 +1220,7 @@ is worse than a thin one. Revised so far:
 | ModemManager exclusion (PR #63) | Chapter 9 gained the udev rule, how to check it took, and why a numbered path gets none; Appendix A gained the radio-interface commands; the Unproven table gained a row, and its Direwolf rows now read from `configs/radio.conf`. **Merged; shipped in v1.0.4** |
 | US spelling (v1.0.5) | Converted throughout. `Not synchronised` stays where it quotes `chronyc tracking`, because that is what the program prints. The front matter now describes v1.0.5 |
 | No PDF ships | Chapter 3, this appendix, checklist §15 and `docs/README.md`: the operator builds the PDF with `scripts/build_manual.py` if they want one. Nothing is attached to a release |
+| Read against the v1.0.5 source | Chapters 14 and 19 describe both TLE arrangements, and no longer claim that verification flags a node whose set is behind; `satdump-ui` is the application. Chapter 5's "who has the dongle" command names the holder. Chapters 1 and 7 put ion2G in `~/EMCOMM_Apps/`. Chapter 3 says the document server is already running. Chapter 12's table has the fourth condition the diagnostic checks. Chapter 15 says how to set the receiver position. Chapter 17 allows for a tarball's folder name. Chapter 18 uses the verification rows' own labels |
 
 ### Chapters most likely to be wrong
 

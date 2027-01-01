@@ -321,13 +321,15 @@ python3 tests/radio.py      # the radio binding, and that nothing opens the port
 python3 tests/build.py      # build parallelism capped by memory, not cores
 python3 tests/isolation.py  # one failing step must not stop the others
 python3 tests/runlog.py     # the transcript on disk, and that it is the complete one
+python3 tests/manual.py     # the operator's manual builds, whole, with no identity in it
 ```
 
 `tests/flow.py`, `tests/area.py`, `tests/isolation.py` and `tests/runlog.py` need Tk
 (`sudo apt install python3-tk`) and a display. On a desktop session they just
-run; headless, prefix them with `xvfb-run -a`. All of them work from the
-repository root or from inside `tests/`, and none writes outside a throwaway
-`$HOME`.
+run; headless, prefix them with `xvfb-run -a`. `tests/manual.py` needs reportlab
+(`sudo apt install python3-reportlab`), the package the manual's own build needs.
+All of them work from the repository root or from inside `tests/`, and none writes
+outside a throwaway `$HOME` or temporary directory.
 
 Runs the real step functions with `subprocess`, downloads and `shutil.which`
 replaced by recorders, against a throwaway `$HOME`. Nothing is installed and
